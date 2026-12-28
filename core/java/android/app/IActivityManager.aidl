@@ -1104,10 +1104,12 @@ interface IActivityManager {
             int userId, boolean triggerOomAdjUpdate);
 
     String getSpoofPifConfig();
-
+    String getSpoofGamePropsConfig();
     String getSpoofTrickyStoreTarget();
-
     String getSpoofTrickyStoreKeyBox();
-
     String getSpoofTrickyStorePatch();
+    Bundle getDuckRkpState();
+    void setDuckRkpEnabled(boolean enabled);
+    void provisionDuckRkp();
+    void setSpoofTrickyStoreKeyBox(String keybox);
 }

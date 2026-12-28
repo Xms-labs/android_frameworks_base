@@ -139,4 +139,22 @@
     <!-- Whether OverScroller reports flings to the "flingboost" service -->
     <java-symbol type="bool" name="config_flingBoost" id="0x0111f002" />
     <java-symbol type="bool" name="config_defaultSpoofPlayStoreFingerprint" id="0x0111f003" />
+
+    <!-- TrickyStore keybox alerts -->
+    <java-symbol type="string" name="keybox_alerts_channel_name" />
+    <java-symbol type="string" name="keybox_alerts_channel_description" />
+    <java-symbol type="string" name="keybox_alert_revoked_title" />
+    <java-symbol type="string" name="keybox_alert_suspended_title" />
+    <java-symbol type="string" name="keybox_alert_reason_unknown" />
+    <java-symbol type="string" name="keybox_alert_revoked_text_official" />
+    <java-symbol type="string" name="keybox_alert_revoked_text_user" />
+    <java-symbol type="plurals" name="keybox_alert_expiry_title" />
+    <java-symbol type="string" name="keybox_alert_expiry_text_official" />
+    <java-symbol type="string" name="keybox_alert_expiry_text_user" />
+    <java-symbol type="string" name="keybox_alert_expired_title" />
+    <java-symbol type="string" name="keybox_alert_expired_text_official" />
+    <java-symbol type="string" name="keybox_alert_expired_text_user" />
+
+    <!-- Netflix spoof model -->
+    <java-symbol type="string" name="config_movieVerifiedKey" />
 </resources>

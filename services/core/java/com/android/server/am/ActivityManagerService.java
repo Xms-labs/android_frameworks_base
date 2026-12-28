@@ -529,6 +529,7 @@ import com.android.internal.util.NamedLock;
 import com.android.internal.util.Preconditions;
 import com.android.internal.util.function.pooled.PooledLambda;
 import com.android.server.AlarmManagerInternal;
+import com.android.server.AxExtServiceFactory;
 import com.android.server.BootReceiver;
 import com.android.server.DeviceIdleInternal;
 import com.android.server.DisplayThread;
@@ -576,7 +577,6 @@ import com.android.server.power.stats.BatteryStatsImpl;
 import com.android.server.privatecompute.PccSandboxManagerInternal;
 import com.android.server.privatecompute.PrivateComputeStatsLogUtil;
 import com.android.server.sdksandbox.SdkSandboxManagerLocal;
-import com.android.server.spoof.SpoofManager;
 import com.android.server.stats.pull.StatsPullAtomService;
 import com.android.server.stats.pull.StatsPullAtomServiceInternal;
 import com.android.server.uri.GrantUri;
@@ -1905,8 +1905,6 @@ public class ActivityManagerService extends IActivityManager.Stub
      */
     @NonNull
     private final Freezer mFreezer;
-
-    private volatile SpoofManager mSpoofManager;
 
     /*
      * The default duration for the binder heavy hitter auto sampler
@@ -10408,14 +10406,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                     mConstants.mComponentAliasOverrides);
             t.traceEnd(); // componentAlias
 
-            final SpoofManager spoofManager = new SpoofManager(mContext);
-            spoofManager.systemReady();
-            mSpoofManager = spoofManager;
-            try {
-                android.security.trickystore.AttestationUtils.initBootHash();
-            } catch (Throwable e) {
-                Slog.e(TAG, "Failed to init VBMeta digest", e);
-            }
+            AxExtServiceFactory.systemReady();
 
             t.traceEnd(); // PhaseActivityManagerReady
         }
@@ -21971,38 +21962,79 @@ public class ActivityManagerService extends IActivityManager.Stub
 
     @Override
     public String getSpoofPifConfig() {
-        final SpoofManager spoofManager = mSpoofManager;
-        if (spoofManager == null) {
-            return null;
-        }
-        return spoofManager.getPifConfig(Binder.getCallingUid());
+        return AxExtServiceFactory.getSpoofManager().getPifConfig();
+    }
+
+    @Override
+    public String getSpoofGamePropsConfig() {
+        return AxExtServiceFactory.getSpoofManager().getGamePropsConfig();
     }
 
     @Override
     public String getSpoofTrickyStoreTarget() {
-        final SpoofManager spoofManager = mSpoofManager;
-        if (spoofManager == null) {
-            return null;
-        }
-        return spoofManager.getTrickyStoreTarget(Binder.getCallingUid());
+        return AxExtServiceFactory.getSpoofManager().getTrickyStoreTarget();
     }
 
     @Override
     public String getSpoofTrickyStoreKeyBox() {
-        final SpoofManager spoofManager = mSpoofManager;
-        if (spoofManager == null) {
-            return null;
-        }
-        return spoofManager.getTrickyStoreKeyBox(Binder.getCallingUid());
+        return AxExtServiceFactory.getSpoofManager().getTrickyStoreKeyBox();
     }
 
     @Override
     public String getSpoofTrickyStorePatch() {
-        final SpoofManager spoofManager = mSpoofManager;
-        if (spoofManager == null) {
-            return null;
+        return AxExtServiceFactory.getSpoofManager().getTrickyStorePatch();
+    }
+
+    private void enforceDuckRkpPermission() {
+        mContext.enforceCallingOrSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS,
+                "Device RKP requires WRITE_SECURE_SETTINGS");
+        if (UserHandle.getUserId(Binder.getCallingUid()) != UserHandle.USER_SYSTEM) {
+            throw new SecurityException("Device RKP is managed by the system user");
         }
-        return spoofManager.getTrickyStorePatch(Binder.getCallingUid());
+    }
+
+    @Override
+    public Bundle getDuckRkpState() {
+        enforceDuckRkpPermission();
+        long token = Binder.clearCallingIdentity();
+        try {
+            return AxExtServiceFactory.getSpoofManager().getDuckRkpManager().getState();
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
+    }
+
+    @Override
+    public void setDuckRkpEnabled(boolean enabled) {
+        enforceDuckRkpPermission();
+        long token = Binder.clearCallingIdentity();
+        try {
+            AxExtServiceFactory.getSpoofManager().getDuckRkpManager().setEnabled(enabled);
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
+    }
+
+    @Override
+    public void provisionDuckRkp() {
+        enforceDuckRkpPermission();
+        long token = Binder.clearCallingIdentity();
+        try {
+            AxExtServiceFactory.getSpoofManager().getDuckRkpManager().provision();
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
+    }
+
+    @Override
+    public void setSpoofTrickyStoreKeyBox(String keybox) {
+        enforceDuckRkpPermission();
+        long token = Binder.clearCallingIdentity();
+        try {
+            AxExtServiceFactory.getSpoofManager().getDuckRkpManager().setImportedKeybox(keybox);
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
     }
 
     // Set of IntentCreatorToken objects that are currently active.

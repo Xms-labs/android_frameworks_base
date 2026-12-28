@@ -186,6 +186,8 @@ import com.android.server.input.InputManagerInternal;
 import com.android.server.inputmethod.InputMethodManagerInternal.InputMethodListListener;
 import com.android.server.inputmethod.InputMethodSubtypeSwitchingController.ImeSubtypeListItem;
 import com.android.server.pm.UserManagerInternal;
+import android.security.hideapplist.HideAppListPolicy;
+
 import com.android.server.statusbar.StatusBarManagerInternal;
 import com.android.server.utils.PriorityDump;
 import com.android.server.wm.WindowManagerInternal;
@@ -1691,7 +1693,20 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         synchronized (ImfLock.class) {
             selectedImeId = bindingController.getSelectedImeId();
         }
-        return InputMethodSettingsRepository.get(userId).getMethodMap().get(selectedImeId);
+        InputMethodInfo originalImi =
+                InputMethodSettingsRepository.get(userId).getMethodMap().get(selectedImeId);
+        final int callingUid = Binder.getCallingUid();
+        final int callingUserId = UserHandle.getUserId(callingUid);
+        String[] clientPackages = mContext.getPackageManager().getPackagesForUid(callingUid);
+        if (clientPackages != null && clientPackages.length > 0) {
+            if (HideAppListPolicy.shouldHideIme(clientPackages[0])) {
+                final var settings = InputMethodSettingsRepository.get(userId);
+                for (InputMethodInfo imi : settings.getMethodList()) {
+                    if (imi.isSystem()) return imi;
+                }
+            }
+        }
+        return originalImi;
     }
 
     @BinderThread
@@ -6062,6 +6077,34 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                 && selectedImeComponent.getPackageName().equals(targetPkgName)) {
             return true;
         }
+        String[] callingPackages = mContext.getPackageManager().getPackagesForUid(callingUid);
+        if (callingPackages != null && callingPackages.length > 0) {
+            String callingPackage = callingPackages[0];
+            if (HideAppListPolicy.shouldHideIme(callingPackage)) {
+                if (callingPackage.equals(targetPkgName)) {
+                    return true;
+                }
+                for (InputMethodInfo imi : settings.getMethodList()) {
+                    if (imi.getPackageName().equals(targetPkgName)) {
+                        return imi.isSystem();
+                    }
+                }
+                return false;
+            }
+            if (HideAppListPolicy.isEnabled()) {
+                boolean isSystemIme = false;
+                for (InputMethodInfo imi : settings.getMethodList()) {
+                    if (imi.getPackageName().equals(targetPkgName)) {
+                        isSystemIme = imi.isSystem();
+                        break;
+                    }
+                }
+                if (HideAppListPolicy.shouldHidePackage(callingPackage, targetPkgName, isSystemIme)) {
+                    return false;
+                }
+            }
+        }
+
         final boolean canAccess = !mPackageManagerInternal.filterAppAccess(
                 targetPkgName, callingUid, userId);
         if (DEBUG && !canAccess) {

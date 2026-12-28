@@ -92,7 +92,6 @@ import java.util.NoSuchElementException;
 import javax.crypto.SecretKey;
 
 import android.security.pif.PlayIntegritySpoofService;
-import android.security.trickystore.TrickyStoreAttestation;
 import android.security.trickystore.TrickyStoreService;
 import android.security.trickystore.CertificateHacker;
 
@@ -295,9 +294,6 @@ public class AndroidKeyStoreSpi extends KeyStoreSpi {
         if (sInHack.get()) {
             return chain;
         }
-        if (!TrickyStoreAttestation.isEnabledForCurrentProcess()) {
-            return chain;
-        }
         sInHack.set(Boolean.TRUE);
         try {
             TrickyStoreService service = TrickyStoreService.getInstance();
@@ -314,7 +310,12 @@ public class AndroidKeyStoreSpi extends KeyStoreSpi {
             String[] packages = android.app.ActivityThread.getPackageManager()
                     .getPackagesForUid(callingUid);
 
-            if (service.needHack(callingUid, packages)) {
+            // Re-sign pre-existing attested chains (e.g. keys created before
+            // activation or under an older/revoked keybox) for all non-skip
+            // targets, including GENERATE and AUTO when isTeeBroken() is true.
+            // Keys already signed by the active keybox return early inside
+            // CertificateHacker without being re-signed.
+            if (service.isAttestationTarget(callingUid, packages)) {
                 Certificate[] hackedChain = CertificateHacker.hackCertificateChain(chain, packages);
                 if (hackedChain != null) {
                     if (hackedChain != chain) {

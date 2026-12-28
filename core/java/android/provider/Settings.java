@@ -14637,7 +14637,42 @@ public final class Settings {
                 "desktop-effects-camera-framing";
 
         @Hide
+        @Readable
+        public static final String CUSTOM_SPOOF_PROFILES = "custom_spoof_profiles";
+
+        @Hide
+        @Readable
+        public static final String PER_APPS_DEVICE_SPOOF = "per_apps_device_spoof";
+
+        @Hide
+        @Readable
+        public static final String PER_APPS_DEVICE_SPOOF_ENABLED = "per_apps_device_spoof_enabled";
+
+        @Hide
+        @Readable
+        public static final String PER_APPS_DEVICE_SPOOF_CACHE = "per_apps_device_spoof_cache";
+
+        @Hide
+        @Readable
+        public static final String PI_TENSOR_SPOOF = "pi_tensor_spoof";
+
+        @Hide
+        @Readable
+        public static final String TENSOR_TARGETS = "tensor_targets";
+
+        @Hide
+        @Readable
+        public static final String PI_VENDING_SPOOF = "pi_vending_spoof";
+
+        @Hide
+        @Readable
+        public static final String PI_SNAPCHAT_SPOOF = "pi_snapchat_spoof";
+
+        @Hide
         public static final String SPOOF_PIF_CONFIG = "spoof_pif_config";
+
+        @Hide
+        public static final String SPOOF_GAMEPROPS_CONFIG = "spoof_gameprops_config";
 
         @Hide
         public static final String SPOOF_TRICKYSTORE_TARGET = "spoof_trickystore_target";
@@ -14646,7 +14681,31 @@ public final class Settings {
         public static final String SPOOF_TRICKYSTORE_KEYBOX = "spoof_trickystore_keybox";
 
         @Hide
+        public static final String SPOOF_DUCK_RKP_ENABLED = "spoof_duck_rkp_enabled";
+
+        @Hide
         public static final String SPOOF_TRICKYSTORE_PATCH = "spoof_trickystore_patch";
+
+        @Hide
+        public static final String SPOOF_HIDE_APPLIST_ENABLED = "spoof_hide_applist_enabled";
+
+        @Hide
+        public static final String SPOOF_HIDE_APPLIST_CONFIG = "spoof_hide_applist_config";
+
+        @Hide
+        public static final String SPOOF_HIDE_APPLIST_BLOCKED_COUNT = "spoof_hide_applist_blocked_count";
+
+        @Hide
+        public static final String SPOOF_PLAYSTORE_DETACH_ENABLED = "spoof_playstore_detach_enabled";
+
+        @Hide
+        public static final String SPOOF_PLAYSTORE_DETACH_PACKAGES = "spoof_playstore_detach_packages";
+
+        @Hide
+        public static final String SPOOF_ISOLATION_POLICY_ENABLED = "spoof_isolation_policy_enabled";
+
+        @Hide
+        public static final String SPOOF_ISOLATION_POLICY_PACKAGES = "spoof_isolation_policy_packages";
     }
 
     /**

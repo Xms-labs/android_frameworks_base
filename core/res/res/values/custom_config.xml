@@ -188,4 +188,7 @@
     <!-- Play Store fingerprint spoof when the config omits spoofVendingFinger.
          A saved value still wins. -->
     <bool name="config_defaultSpoofPlayStoreFingerprint">false</bool>
+
+    <!-- Device model (Build.MODEL) to spoof for netflix, if not empty -->
+    <string name="config_movieVerifiedKey" translatable="false"></string>
 </resources>

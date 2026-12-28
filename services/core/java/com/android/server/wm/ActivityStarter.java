@@ -105,6 +105,12 @@ import android.app.PendingIntent;
 import android.app.ProfilerInfo;
 import android.app.WaitResult;
 import android.app.WindowConfiguration;
+import android.app.WindowConfiguration.WindowingMode;
+import android.app.compat.CompatChanges;
+import android.compat.annotation.ChangeId;
+import android.compat.annotation.Overridable;
+import android.content.ComponentName;
+import android.content.Context;
 import android.content.IIntentSender;
 import android.content.Intent;
 import android.content.IntentSender;
@@ -122,8 +128,11 @@ import android.os.Bundle;
 import android.os.IBinder;
 import android.os.OperationCanceledException;
 import android.os.RemoteException;
+import android.os.SystemProperties;
 import android.os.Trace;
+import android.os.Process;
 import android.os.UserHandle;
+import android.security.hideapplist.HideAppListPolicy;
 import android.os.UserManager;
 import android.service.voice.IVoiceInteractionSession;
 import android.text.TextUtils;
@@ -281,6 +290,10 @@ class ActivityStarter {
     private long mLastStartActivityTimeMs;
     // The reason we were trying to start the last activity
     private String mLastStartReason;
+
+    private static final String PAIRIP_LICENSE_ACTIVITY =
+            "com.pairip.licensecheck.LicenseActivity";
+    private static final String BLOCK_PAIRIP_PROP = "persist.sys.pairip.activity.block";
 
     /*
      * Request details provided through setter methods. Should be reset after {@link #execute()}
@@ -1124,6 +1137,13 @@ class ActivityStarter {
         return res;
     }
 
+    private boolean shouldBlockActivity(Intent intent) {
+        boolean enabled = SystemProperties.getBoolean(BLOCK_PAIRIP_PROP, false);
+        ComponentName component = intent != null ? intent.getComponent() : null;
+        if (!enabled || component == null) return false;
+        return PAIRIP_LICENSE_ACTIVITY.equals(component.getClassName());
+    }
+
     /**
      * Executing activity start request and starts the journey of starting an activity. Here
      * begins with performing several preliminary checks. The normally activity launch flow will
@@ -1175,6 +1195,23 @@ class ActivityStarter {
                 Slog.w(TAG, "Unable to find app for caller " + caller + " (pid=" + callingPid
                         + ") when starting: " + intent.toString());
                 err = START_PERMISSION_DENIED;
+            }
+        }
+
+        if (err == ActivityManager.START_SUCCESS && HideAppListPolicy.isEnabled()
+                && UserHandle.getAppId(callingUid) >= Process.FIRST_APPLICATION_UID) {
+            final String callerPkg = callingPackage != null ? callingPackage
+                    : (callerApp != null && callerApp.mInfo != null
+                            ? callerApp.mInfo.packageName : null);
+            final String targetPkg = (aInfo != null && aInfo.applicationInfo != null)
+                    ? aInfo.applicationInfo.packageName
+                    : (intent != null && intent.getComponent() != null
+                            ? intent.getComponent().getPackageName() : null);
+            final boolean targetIsSystem = aInfo != null && aInfo.applicationInfo != null
+                    && (aInfo.applicationInfo.flags & (ApplicationInfo.FLAG_SYSTEM
+                            | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
+            if (HideAppListPolicy.shouldHideActivityLaunch(callerPkg, targetPkg, targetIsSystem)) {
+                return ActivityManager.START_INTENT_NOT_RESOLVED;
             }
         }
 
@@ -1326,6 +1363,10 @@ class ActivityStarter {
         // TODO(b/412177078): remove null check once hsuAllowlistActivities() is gone
         if (err == START_SUCCESS && mUserHelper != null) {
             err = mUserHelper.checkRequest(request);
+        }
+
+        if (shouldBlockActivity(intent)) {
+            err = ActivityManager.START_CANCELED;
         }
 
         if (err != START_SUCCESS) {
@@ -3476,7 +3517,8 @@ class ActivityStarter {
         if (mInTaskFragment != null) {
             int embeddingCheckResult = canEmbedActivity(mInTaskFragment, mStartActivity, task);
             if (embeddingCheckResult == EMBEDDING_ALLOWED
-                || com.android.internal.util.custom.PixelPropsUtils.isSystemLauncher(mCallingUid)) {
+                    || com.android.internal.util.custom.PixelPropsUtils.isSystemLauncher(
+                            mCallingUid)) {
                 newParent = mInTaskFragment;
                 mStartActivity.mRequestedLaunchingTaskFragmentToken =
                         mInTaskFragment.getFragmentToken();
