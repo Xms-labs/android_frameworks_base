@@ -636,10 +636,14 @@ public class AxSpoofManager implements IAxSpoofManager {
         if (snap.defaultConfig == null) return;
         final HideAppListPolicy.Snapshot updated =
                 HideAppListPolicy.withAppRule(snap, pkg, snap.defaultConfig);
-        Settings.Secure.putStringForUser(
-                mResolver, Settings.Secure.SPOOF_HIDE_APPLIST_CONFIG,
-                HideAppListPolicy.toJson(updated), UserHandle.USER_SYSTEM);
-        Log.i(TAG, "Applied HMA default config to newly installed package: " + pkg);
+        try {
+            Settings.Secure.putStringForUser(
+                    mResolver, Settings.Secure.SPOOF_HIDE_APPLIST_CONFIG,
+                    HideAppListPolicy.toJson(updated), UserHandle.USER_SYSTEM);
+            Log.i(TAG, "Applied HMA default config to newly installed package: " + pkg);
+        } catch (IllegalArgumentException e) {
+            Log.w(TAG, "Failed to persist HMA default config for " + pkg, e);
+        }
     }
 
     private void reloadPlayStoreDetachPolicy() {

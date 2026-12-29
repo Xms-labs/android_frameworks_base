@@ -641,16 +641,20 @@ public class SettingsState {
             return false;
         }
 
+        final int maxValueLength =
+                Settings.Secure.SPOOF_HIDE_APPLIST_CONFIG.equals(name)
+                        ? 262144
+                        : SettingsState.MAX_LENGTH_PER_STRING;
         final boolean isNameTooLong = name.length() > SettingsState.MAX_LENGTH_PER_STRING;
         final boolean isValueTooLong =
-                value != null && value.length() > SettingsState.MAX_LENGTH_PER_STRING;
+                value != null && value.length() > maxValueLength;
         if (isNameTooLong || isValueTooLong) {
             // only print the first few bytes of the name in case it is long
             final String errorMessage = "The " + (isNameTooLong ? "name" : "value")
                     + " of your setting ["
                     + (name.length() > 20 ? (name.substring(0, 20) + "...") : name)
                     + "] is too long. The max length allowed for the string is "
-                    + MAX_LENGTH_PER_STRING + ".";
+                    + (isNameTooLong ? MAX_LENGTH_PER_STRING : maxValueLength) + ".";
             throw new IllegalArgumentException(errorMessage);
         }
 
