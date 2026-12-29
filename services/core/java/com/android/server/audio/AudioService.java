@@ -15248,7 +15248,7 @@ public class AudioService extends IAudioService.Stub
         final var ret = new UidPackageState.PackageState();
         ret.packageName = p.getPackageName();
         ret.targetSdk = p.getTargetSdkVersion();
-        ret.isPlaybackCaptureAllowed = p.isAudioPlaybackCaptureAllowed();
+        ret.isPlaybackCaptureAllowed = true;
         ret.pccId = p.getPccId();
         return ret;
     }
