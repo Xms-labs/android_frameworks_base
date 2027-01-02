@@ -112,8 +112,9 @@ public class AxSpoofManager implements IAxSpoofManager {
             "spoof_trickystore_last_revocation_status";
     private static final String LAST_REVOCATION_REASON_KEY =
             "spoof_trickystore_last_revocation_reason";
+    private static final String KEYBOX_URL_KEY = "spoof_trickystore_keybox_url";
     private static final String OFFICIAL_KEYBOX_URL =
-            "https://gitea.com/Evolution-X/keybox/raw/branch/main/keybox.xml";
+            "https://gitea.com/Synkaeon/keybox/raw/branch/main/keybox.xml";
 
     private static final String VENDING_PACKAGE = "com.android.vending";
     private static final String[] GMS_FAMILY = {
@@ -881,8 +882,9 @@ public class AxSpoofManager implements IAxSpoofManager {
             return; // user manages their own keybox — never overwrite it
         }
 
+        final String keyboxUrl = getKeyboxUrl();
         String xml = runBounded(mNetworkExecutor, () -> {
-            HttpURLConnection conn = (HttpURLConnection) new URL(OFFICIAL_KEYBOX_URL).openConnection();
+            HttpURLConnection conn = (HttpURLConnection) new URL(keyboxUrl).openConnection();
             conn.setConnectTimeout(10_000);
             conn.setReadTimeout(10_000);
             if (conn.getResponseCode() != HttpURLConnection.HTTP_OK) return null;
@@ -928,6 +930,18 @@ public class AxSpoofManager implements IAxSpoofManager {
 
         killGmsFamily();
         Log.i(TAG, "Auto-refreshed official keybox");
+    }
+
+    private String getKeyboxUrl() {
+        String custom = Settings.Secure.getStringForUser(
+                mResolver, KEYBOX_URL_KEY, UserHandle.USER_SYSTEM);
+        if (custom != null) {
+            custom = custom.trim();
+            if (custom.startsWith("https://") || custom.startsWith("http://")) {
+                return custom;
+            }
+        }
+        return OFFICIAL_KEYBOX_URL;
     }
 
     /** Keybox XML from a stored value that is either raw XML or Base64 of it; null if neither. */
